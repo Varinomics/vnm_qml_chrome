@@ -6,6 +6,7 @@
 
 #include <QClipboard>
 #include <QColor>
+#include <QContextMenuEvent>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -5673,6 +5674,65 @@ Window {
         QTRY_VERIFY(!editor_frame->isVisible());
         QCOMPARE(accepted.size(), submit ? 1 : 0);
         QCOMPARE(forwarded.size(), accepted.size());
+    }
+
+    void titlebar_context_menu_uses_only_the_close_button_and_draggable_background()
+    {
+        QQmlEngine engine;
+        QVERIFY(vnm_init_qml_chrome_runtime(engine));
+        static const char qml_source[] = R"(
+import QtQuick
+import QtQuick.Controls
+import VNM_Chrome
+
+Window {
+    width: 480
+    height: 180
+    visible: true
+
+    VNM_ChromeTitleBar {
+        objectName: "chrome_titlebar"
+        width: parent.width
+        title: "Workspace"
+        trailing_action_component: Component {
+            Button { objectName: "extra_action"; text: "Extra" }
+        }
+        context_menu: Menu {
+            objectName: "commands"
+            popupType: Popup.Item
+            MenuItem { text: "Command" }
+        }
+    }
+}
+)";
+        const auto root = create_qml_object(engine, qml_source, "qrc:/tests/titlebar_context_menu.qml");
+        QVERIFY(root);
+        auto* window   = qobject_cast<QQuickWindow*>(root.get());
+        auto* titlebar = find_item(root.get(), QStringLiteral("chrome_titlebar"));
+        auto* close    = find_item(root.get(), QStringLiteral("close_button"));
+        auto* menu     = find_descendant(root.get(), QStringLiteral("commands"));
+        QVERIFY(window && titlebar && close && menu);
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QSignalSpy close_requests(titlebar, SIGNAL(close_requested()));
+        for (const auto name : {"minimize_button", "maximize_button", "extra_action", "vnm_animated_mark",
+                                "title_label", "close_button"}) {
+            auto* target = find_item(root.get(), QString::fromLatin1(name));
+            QVERIFY(target);
+            QTRY_VERIFY(target->width() > 0 && target->height() > 0);
+            const auto position = target->mapToScene(target->boundingRect().center()).toPoint();
+            QContextMenuEvent event(QContextMenuEvent::Mouse, position, window->mapToGlobal(position));
+            QCoreApplication::sendEvent(window, &event);
+            const bool expected = target == close || target->objectName() == QStringLiteral("title_label");
+            QCOMPARE(menu->property("visible").toBool(), expected);
+            if (expected) {
+                QVERIFY(QMetaObject::invokeMethod(menu, "close"));
+                QTRY_VERIFY(!menu->property("visible").toBool());
+            }
+        }
+        QCOMPARE(close_requests.count(), 0);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+            close->mapToScene(close->boundingRect().center()).toPoint());
+        QCOMPARE(close_requests.count(), 1);
     }
 
     void titlebar_title_reset_badge_requests_reset_without_accepting_the_draft_data()

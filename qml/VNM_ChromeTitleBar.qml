@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import QtQuick.Window
 
 Rectangle {
@@ -47,6 +48,7 @@ Rectangle {
     property real window_frame_width: 0
     property Component leading_action_component: null
     property Component trailing_action_component: null
+    property T.Menu context_menu: null
     // Declarative custom buttons rendered as peers of the window controls
     // (to their left, in list order). Each entry is a plain object:
     //   {
@@ -318,6 +320,31 @@ Rectangle {
                 titlebar.maximize_button_visible) {
                 titlebar.maximize_toggle_requested()
                 mouse.accepted = true
+            }
+        }
+    }
+
+    Item {
+        id: background_menu_area
+
+        anchors.fill: parent
+        anchors.topMargin: titlebar.resize_enabled ? titlebar.snapped_top_resize_near_extent : 0
+        anchors.leftMargin: titlebar.resize_enabled ? titlebar.snapped_left_resize_near_extent : 0
+        anchors.rightMargin: titlebar.resize_enabled ? titlebar.snapped_right_resize_near_extent : 0
+        visible: titlebar.context_menu !== null
+        ContextMenu.menu: titlebar.context_menu
+
+        // Qt delivers context requests through overlapping items. Only the
+        // unoccupied layout and its static labels belong to the draggable area.
+        containmentMask: QtObject {
+            function contains(position: point): bool {
+                if (position.x < 0 || position.x >= background_menu_area.width ||
+                    position.y < 0 || position.y >= background_menu_area.height) {
+                    return false
+                }
+                const local = background_menu_area.mapToItem(content_layout, position)
+                const item = content_layout.childAt(local.x, local.y)
+                return !item || item === title_label || item === activity_marker_label
             }
         }
     }
@@ -705,6 +732,7 @@ Rectangle {
                 pressed_color: titlebar.theme.titlebar_close_pressed
                 Layout.preferredWidth: visible ? 46 : 0
                 Layout.fillHeight: true
+                ContextMenu.menu: titlebar.context_menu
                 onClicked: titlebar.close_requested()
 
                 Canvas {
