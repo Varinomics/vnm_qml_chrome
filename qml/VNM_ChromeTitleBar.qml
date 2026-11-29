@@ -637,6 +637,9 @@ Rectangle {
             id: titlebar_buttons
             objectName: "titlebar_buttons"
 
+            readonly property color glyph_color: titlebar.theme.titlebar_button_icon
+            readonly property real glyph_stroke_width: 1.3
+
             Layout.preferredWidth: (titlebar.minimize_button_visible ? 46 : 0)
                 + (titlebar.maximize_button_visible ? 46 : 0)
                 + (titlebar.close_button_visible ? 46 : 0)
@@ -653,29 +656,14 @@ Rectangle {
                 Layout.fillHeight: true
                 onClicked: titlebar.minimize_requested()
 
-                Canvas {
-                    anchors.fill: parent
-                    property color stroke_color: titlebar.theme.titlebar_button_icon
-
-                    onStroke_colorChanged: requestPaint()
-                    onPaint: {
-                        const ctx = getContext("2d")
-                        ctx.clearRect(0, 0, width, height)
-                        ctx.strokeStyle = stroke_color
-                        ctx.lineWidth = 1.3
-                        ctx.lineCap = "square"
-
-                        const size = 10
-                        const x = (width - size) / 2
-                        const y = (height - size) / 2 + 3
-                        ctx.beginPath()
-                        ctx.moveTo(x, y)
-                        ctx.lineTo(x + size, y)
-                        ctx.stroke()
-                    }
-
-                    onWidthChanged: requestPaint()
-                    onHeightChanged: requestPaint()
+                Rectangle {
+                    anchors.centerIn: parent
+                    anchors.alignWhenCentered: false
+                    anchors.verticalCenterOffset: 3
+                    width: 10 + height
+                    height: titlebar_buttons.glyph_stroke_width
+                    color: titlebar_buttons.glyph_color
+                    antialiasing: true
                 }
             }
 
@@ -689,36 +677,33 @@ Rectangle {
                 Layout.fillHeight: true
                 onClicked: titlebar.maximize_toggle_requested()
 
-                Canvas {
-                    anchors.fill: parent
-                    property color stroke_color: titlebar.theme.titlebar_button_icon
-                    property bool restored: titlebar.maximized
+                Rectangle {
+                    anchors.centerIn: parent
+                    anchors.alignWhenCentered: false
+                    anchors.horizontalCenterOffset: 2
+                    anchors.verticalCenterOffset: -2
+                    visible: titlebar.maximized
+                    width: 9 + border.width
+                    height: width
+                    color: "transparent"
+                    border.width: titlebar_buttons.glyph_stroke_width
+                    border.pixelAligned: false
+                    border.color: titlebar_buttons.glyph_color
+                    antialiasing: true
+                }
 
-                    onStroke_colorChanged: requestPaint()
-                    onRestoredChanged: requestPaint()
-                    onPaint: {
-                        const ctx = getContext("2d")
-                        ctx.clearRect(0, 0, width, height)
-                        ctx.strokeStyle = stroke_color
-                        ctx.lineWidth = 1.3
-                        ctx.lineCap = "square"
-
-                        const size = 10
-                        let x = (width - size) / 2
-                        let y = (height - size) / 2
-                        if (restored) {
-                            x -= 1
-                            y += 1
-                            ctx.strokeRect(x + 3.5, y - 2.5, size - 1, size - 1)
-                            ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1)
-                        }
-                        else {
-                            ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1)
-                        }
-                    }
-
-                    onWidthChanged: requestPaint()
-                    onHeightChanged: requestPaint()
+                Rectangle {
+                    anchors.centerIn: parent
+                    anchors.alignWhenCentered: false
+                    anchors.horizontalCenterOffset: titlebar.maximized ? -1 : 0
+                    anchors.verticalCenterOffset: titlebar.maximized ? 1 : 0
+                    width: 9 + border.width
+                    height: width
+                    color: "transparent"
+                    border.width: titlebar_buttons.glyph_stroke_width
+                    border.pixelAligned: false
+                    border.color: titlebar_buttons.glyph_color
+                    antialiasing: true
                 }
             }
 
@@ -735,31 +720,24 @@ Rectangle {
                 ContextMenu.menu: titlebar.context_menu
                 onClicked: titlebar.close_requested()
 
-                Canvas {
-                    anchors.fill: parent
-                    property color stroke_color: titlebar.theme.titlebar_button_icon
+                Rectangle {
+                    anchors.centerIn: parent
+                    anchors.alignWhenCentered: false
+                    width: 8 * Math.SQRT2 + height
+                    height: titlebar_buttons.glyph_stroke_width
+                    rotation: 45
+                    color: titlebar_buttons.glyph_color
+                    antialiasing: true
+                }
 
-                    onStroke_colorChanged: requestPaint()
-                    onPaint: {
-                        const ctx = getContext("2d")
-                        ctx.clearRect(0, 0, width, height)
-                        ctx.strokeStyle = stroke_color
-                        ctx.lineWidth = 1.3
-                        ctx.lineCap = "square"
-
-                        const size = 8
-                        const x = (width - size) / 2
-                        const y = (height - size) / 2
-                        ctx.beginPath()
-                        ctx.moveTo(x, y)
-                        ctx.lineTo(x + size, y + size)
-                        ctx.moveTo(x, y + size)
-                        ctx.lineTo(x + size, y)
-                        ctx.stroke()
-                    }
-
-                    onWidthChanged: requestPaint()
-                    onHeightChanged: requestPaint()
+                Rectangle {
+                    anchors.centerIn: parent
+                    anchors.alignWhenCentered: false
+                    width: 8 * Math.SQRT2 + height
+                    height: titlebar_buttons.glyph_stroke_width
+                    rotation: -45
+                    color: titlebar_buttons.glyph_color
+                    antialiasing: true
                 }
             }
         }
