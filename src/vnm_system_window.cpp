@@ -104,7 +104,7 @@ public:
         m_alt_pressed = QGuiApplication::queryKeyboardModifiers()
             .testFlag(Qt::AltModifier);
         application->installEventFilter(this);
-        m_application_state_changed = QObject::connect(
+        QObject::connect(
             application,
             &QGuiApplication::applicationStateChanged,
             this,
@@ -116,7 +116,7 @@ public:
                     .testFlag(Qt::AltModifier);
                 handle_automatic_native_unlock();
             });
-        m_focus_window_changed = QObject::connect(
+        QObject::connect(
             application,
             &QGuiApplication::focusWindowChanged,
             this,
@@ -418,8 +418,6 @@ private:
     QHash<QObject*, Owner_association>     m_owner_associations;
     QHash<QWindow*, Target_association>    m_targets;
     QSet<QWindow*>                         m_direct_targets;
-    QMetaObject::Connection                m_application_state_changed;
-    QMetaObject::Connection                m_focus_window_changed;
     // True only after this service's latest LSFW_LOCK call succeeded.
     bool                                   m_native_lock_owned = false;
     bool                                   m_alt_pressed       = false;
