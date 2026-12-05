@@ -299,6 +299,17 @@ if(VNM_QML_CHROME_BUILD_TESTS)
                     snapped_rectangle_survives_scene_graph_recreation_without_hover
             )
             add_test(
+                NAME vnm_chrome_native_frame_extent_tests
+                COMMAND
+                    "$<TARGET_FILE:vnm_chrome_contract_tests>"
+                    -platform windows
+                    frame_shell_tracks_physical_resizes_with_unchanged_logical_size
+            )
+            set_tests_properties(vnm_chrome_native_frame_extent_tests PROPERTIES
+                ENVIRONMENT "${vnm_qml_chrome_real_platform_test_environment};QT_SCREEN_SCALE_FACTORS=1.25;QT_SCALE_FACTOR=1"
+                LABELS real-platform
+            )
+            add_test(
                 NAME vnm_chrome_native_resize_border_tests
                 COMMAND
                     "$<TARGET_FILE:vnm_chrome_contract_tests>"

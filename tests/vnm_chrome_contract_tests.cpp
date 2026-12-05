@@ -23,6 +23,7 @@
 #include <QRegularExpression>
 #include <QResource>
 #include <QScopeGuard>
+#include <QScreen>
 #include <QSignalSpy>
 #include <QStyleHints>
 #include <QString>
@@ -1205,6 +1206,55 @@ Item {
     }
 
 #ifdef Q_OS_WIN
+    void frame_shell_tracks_physical_resizes_with_unchanged_logical_size()
+    {
+        if (QGuiApplication::platformName() != QStringLiteral("windows")) {
+            QSKIP("The physical client resize requires the Windows platform.");
+        }
+
+        QQmlEngine engine;
+        QVERIFY(vnm_init_qml_chrome_runtime(engine));
+        auto root = create_qml_object(engine, R"(
+import QtQuick
+import VNM_Chrome
+
+Window {
+    width: 300
+    height: 180
+    flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
+    opacity: 0
+    VNM_ChromeFrameShell { anchors.fill: parent }
+}
+)", "qrc:/tests/native_frame_shell_resize.qml");
+        auto* window = qobject_cast<QQuickWindow*>(root.get());
+        QVERIFY(window);
+        auto* shell = find_item(window, QStringLiteral("chrome_frame_shell"));
+        QVERIFY(shell);
+        auto* screen = QGuiApplication::screens().first();
+        window->setScreen(screen);
+        window->setPosition(screen->geometry().topLeft());
+        window->show();
+        QTRY_VERIFY(window->isExposed());
+        QCOMPARE(window->devicePixelRatio(), 1.25);
+
+        const auto hwnd = reinterpret_cast<HWND>(window->winId());
+        const auto resize_client = [hwnd](const QSize& size) {
+            return SetWindowPos(hwnd, nullptr, 0, 0, size.width(), size.height(),
+                SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOMOVE);
+        };
+        const auto frame_extent = [shell] {
+            return QSizeF(shell->property("outer_right_far_edge").toReal(),
+                          shell->property("outer_bottom_far_edge").toReal());
+        };
+
+        // Both client sizes round to 318 x 202 DIPs at 125% scale.
+        for (const QSize size : {QSize(398, 253), QSize(397, 252), QSize(398, 253)}) {
+            QVERIFY(resize_client(size));
+            QTRY_COMPARE(window->size(), QSize(318, 202));
+            QTRY_COMPARE(frame_extent() * window->devicePixelRatio(), QSizeF(size));
+        }
+    }
+
     void native_resize_border_follows_window_geometry()
     {
         if (QGuiApplication::platformName() != QStringLiteral("windows")) {
