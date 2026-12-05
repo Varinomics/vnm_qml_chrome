@@ -10,6 +10,7 @@
 #include <QtGlobal>
 
 #ifdef Q_OS_WIN
+#include <QAbstractNativeEventFilter>
 #include <array>
 #endif
 
@@ -27,6 +28,9 @@
  * and resize_enabled.
  */
 class VNM_NativeWindowFrame : public QObject
+#ifdef Q_OS_WIN
+    , private QAbstractNativeEventFilter
+#endif
 {
     Q_OBJECT
     Q_PROPERTY(QWindow* window READ window WRITE set_window NOTIFY window_changed)
@@ -85,6 +89,7 @@ private:
     void update_native_frame();
 
 #ifdef Q_OS_WIN
+    bool nativeEventFilter(const QByteArray& event_type, void* message, qintptr* result) override;
     bool should_use_native_frame() const;
     bool should_use_native_resize_border() const;
     void* window_handle() const;

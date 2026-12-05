@@ -203,6 +203,11 @@ VNM_NativeWindowFrame::VNM_NativeWindowFrame(QObject* parent)
 :
     QObject(parent)
 {
+#ifdef Q_OS_WIN
+    if (QGuiApplication::platformName() == QStringLiteral("windows")) {
+        qApp->installNativeEventFilter(this);
+    }
+#endif
 }
 
 VNM_NativeWindowFrame::~VNM_NativeWindowFrame()
@@ -246,16 +251,6 @@ void VNM_NativeWindowFrame::set_window(QWindow* window)
         m_window_connections.push_back(QObject::connect(
             m_window,
             &QWindow::yChanged,
-            this,
-            [this](int) { update_native_frame(); }));
-        m_window_connections.push_back(QObject::connect(
-            m_window,
-            &QWindow::widthChanged,
-            this,
-            [this](int) { update_native_frame(); }));
-        m_window_connections.push_back(QObject::connect(
-            m_window,
-            &QWindow::heightChanged,
             this,
             [this](int) { update_native_frame(); }));
         m_window_connections.push_back(QObject::connect(
@@ -441,6 +436,18 @@ void VNM_NativeWindowFrame::update_native_frame()
 }
 
 #ifdef Q_OS_WIN
+
+bool VNM_NativeWindowFrame::nativeEventFilter(const QByteArray&, void* message, qintptr*)
+{
+    // At fractional scale a physical resize can leave both QWindow dimensions unchanged.
+    const auto* msg = static_cast<const MSG*>(message);
+    if (msg->message == WM_SIZE && m_window && m_window->handle() &&
+        msg->hwnd == reinterpret_cast<HWND>(m_window->winId()))
+    {
+        update_native_frame();
+    }
+    return false;
+}
 
 bool VNM_NativeWindowFrame::should_use_native_frame() const
 {

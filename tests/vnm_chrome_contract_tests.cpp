@@ -32,6 +32,7 @@
 
 #ifdef Q_OS_WIN
 #include <QAbstractNativeEventFilter>
+#include <QSet>
 #include <windows.h>
 #endif
 
@@ -207,6 +208,20 @@ void compare_font_contract(const QFont& actual, const QFont& expected)
 }
 
 #ifdef Q_OS_WIN
+QSet<QRect> native_edge_rects(HWND owner)
+{
+    QSet<QRect> rects;
+    HWND edge = nullptr;
+    while ((edge = FindWindowExW(owner, edge, L"VNM_NativeWindowFrameEdge", nullptr))) {
+        RECT rect{};
+        if (IsWindowVisible(edge) && GetWindowRect(edge, &rect)) {
+            MapWindowPoints(nullptr, owner, reinterpret_cast<POINT*>(&rect), 2);
+            rects.insert(QRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top));
+        }
+    }
+    return rects;
+}
+
 HWND find_resize_border_window(HWND owner)
 {
     struct search_t
@@ -1238,6 +1253,11 @@ Window {
         QCOMPARE(window->devicePixelRatio(), 1.25);
 
         const auto hwnd = reinterpret_cast<HWND>(window->winId());
+        VNM_NativeWindowFrame frame;
+        frame.set_frame_width(96.0 / GetDpiForWindow(hwnd));
+        frame.set_window(window);
+        QVERIFY(frame.active());
+
         const auto resize_client = [hwnd](const QSize& size) {
             return SetWindowPos(hwnd, nullptr, 0, 0, size.width(), size.height(),
                 SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOMOVE);
@@ -1252,6 +1272,16 @@ Window {
             QVERIFY(resize_client(size));
             QTRY_COMPARE(window->size(), QSize(318, 202));
             QTRY_COMPARE(frame_extent() * window->devicePixelRatio(), QSizeF(size));
+
+            const int w = size.width();
+            const int h = size.height();
+            const QSet<QRect> expected_edges{
+                QRect(0,     0,     w, 1),
+                QRect(0,     h - 1, w, 1),
+                QRect(0,     0,     1, h),
+                QRect(w - 1, 0,     1, h),
+            };
+            QTRY_COMPARE(native_edge_rects(hwnd), expected_edges);
         }
     }
 
