@@ -1,7 +1,8 @@
 import QtQuick
 import QtQuick.Window
+import VNM_Chrome.Private 1.0 as Private
 
-Item {
+Private.VNM_FrameShellItem {
     id: shell
     objectName: "chrome_frame_shell"
 
@@ -63,11 +64,8 @@ Item {
     readonly property real side_gap: non_negative(frame_gap)
     readonly property real titlebar_extent: non_negative(titlebar_height)
     readonly property size detected_render_target_physical_size:
-        VNM_system_window.native_window_physical_size(
-            Window.window,
-            width,
-            height,
-            device_pixel_ratio)
+        Window.window && width === Window.window.width && height === Window.window.height
+            ? window_client_size : Qt.size(-1, -1)
     readonly property real effective_render_target_physical_width:
         usable_physical_extent(
             width,

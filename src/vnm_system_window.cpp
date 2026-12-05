@@ -1,6 +1,7 @@
 #include "vnm_qml_chrome/vnm_system_window.h"
 
 #include "vnm_qml_chrome/vnm_chrome_geometry.h"
+#include "vnm_frame_shell_item.h"
 
 #include <QCoreApplication>
 #include <QEvent>
@@ -15,7 +16,6 @@
 #include <QWindow>
 
 #ifdef Q_OS_WIN
-#include <dwmapi.h>
 #include <windows.h>
 #endif
 
@@ -58,27 +58,6 @@ HWND window_hwnd(QWindow* window)
 
     HWND hwnd = reinterpret_cast<HWND>(window->winId());
     return hwnd && IsWindow(hwnd) ? hwnd : nullptr;
-}
-
-QSize dwm_window_physical_size(HWND hwnd)
-{
-    RECT bounds{};
-    const HRESULT result = DwmGetWindowAttribute(
-        hwnd,
-        DWMWA_EXTENDED_FRAME_BOUNDS,
-        &bounds,
-        sizeof(bounds));
-    if (FAILED(result)) {
-        return QSize();
-    }
-
-    const int width  = bounds.right - bounds.left;
-    const int height = bounds.bottom - bounds.top;
-    if (width <= 0 || height <= 0) {
-        return QSize();
-    }
-
-    return QSize(width, height);
 }
 
 bool current_process_owns_foreground_window()
@@ -822,7 +801,7 @@ QSize vnm_qml_chrome::System_window::native_window_physical_size(
     if (window
         && nearly_equal(logical_width,  window->width())
         && nearly_equal(logical_height, window->height())) {
-        const QSize native_size = dwm_window_physical_size(window_hwnd(window));
+        const QSize native_size = native_client_size(window);
         if (native_size.isValid()
             && physical_extent_matches_logical(
                 logical_width,

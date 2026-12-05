@@ -53,6 +53,8 @@ target_sources(vnm_qml_chrome PRIVATE
     include/vnm_qml_chrome/vnm_native_window_frame.h
     include/vnm_qml_chrome/vnm_system_window.h
     src/vnm_device_pixel_geometry_item.h
+    src/vnm_frame_shell_item.h
+    src/vnm_frame_shell_item.cpp
     src/vnm_text_input_focus_controller.h
     src/vnm_text_input_focus_controller.cpp
     src/vnm_text_input_clipboard_notifications.h
@@ -142,7 +144,7 @@ target_link_libraries(vnm_qml_chrome PRIVATE
 
 if(WIN32)
     target_compile_definitions(vnm_qml_chrome PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-    target_link_libraries(vnm_qml_chrome PRIVATE dwmapi gdi32 user32)
+    target_link_libraries(vnm_qml_chrome PRIVATE gdi32 user32)
 endif()
 
 if(VNM_QML_CHROME_BUILD_TESTS)
