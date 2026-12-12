@@ -750,7 +750,7 @@ Item {
 
             // Names what the number is. It is a caption, not payload: the
             // selection Ctrl+C copies stays the bare process ID.
-            Text {
+            Label {
                 id: pid_caption
                 objectName: "vnm_mark_pid_caption"
 
@@ -758,7 +758,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "PID:"
                 color: "white"
-                font: pid_edit.font
+                font: VNM_system_window.chrome_font(mark.local_ui_font)
                 opacity: pid_edit.opacity
             }
 
@@ -778,7 +778,7 @@ Item {
                 color: "white"
                 selectionColor: mark.theme.titlebar
                 selectedTextColor: "white"
-                font: VNM_system_window.chrome_font(mark.local_ui_font)
+                font: pid_caption.font
                 opacity: 0
 
                 Keys.onPressed: (event) => {
